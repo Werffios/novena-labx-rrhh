@@ -1,0 +1,9 @@
+.git
+.claude
+.astro
+.vscode
+node_modules
+dist
+design-system
+*.md
+.env*

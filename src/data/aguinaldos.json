@@ -1,0 +1,32 @@
+[
+  {
+    "id": "pajita-en-boca",
+    "nombre": "Pajita en boca",
+    "regla": "Lleva siempre una pajita en la boca. Si te la piden y no la tienes, pierdes."
+  },
+  {
+    "id": "dar-y-no-recibir",
+    "nombre": "Dar y no recibir",
+    "regla": "Ofrécele cosas al otro. Quien reciba algo, pierde."
+  },
+  {
+    "id": "si-y-no",
+    "nombre": "Sí y no",
+    "regla": "Uno no puede decir «sí» y el otro no puede decir «no». Quien lo diga, pierde."
+  },
+  {
+    "id": "hablar-y-no-contestar",
+    "nombre": "Hablar y no contestar",
+    "regla": "Háblale cuando menos lo espere. Si contesta, pierde."
+  },
+  {
+    "id": "tres-pies",
+    "nombre": "Tres pies",
+    "regla": "Pon un pie entre los pies del otro cuando esté distraído y di «¡tres pies!»."
+  },
+  {
+    "id": "estatua",
+    "nombre": "Estatua",
+    "regla": "Di «¡estatua!» y el otro se queda quieto hasta que lo sueltes. Si se mueve, pierde."
+  }
+]

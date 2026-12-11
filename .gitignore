@@ -1,0 +1,60 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env*
+
+# macOS-specific files
+.DS_Store
+
+# editors
+.idea/
+.vscode/
+.fleet/
+*.code-workspace
+*.swp
+Thumbs.db
+*.stackdump
+
+# AI assistants and their notes
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.gemini/
+.codex/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.aider*
+.continue/
+.serena/
+.agents/
+.github/copilot-instructions.md
+.impeccable*
+PRODUCT.md
+DESIGN.md
+design-system/
+graphify-out/
+.mcp.json
+.ai/
+.junie/
+.kiro/
+.roo/
+.clinerules*
+.opencode/
+.zed/

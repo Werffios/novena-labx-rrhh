@@ -1,0 +1,101 @@
+[
+  {
+    "id": "autor",
+    "pregunta": "¿Quién escribió la Novena de Aguinaldos?",
+    "opciones": [
+      "Fray Bartolomé de las Casas",
+      "Fray Fernando de Jesús Larrea",
+      "San Pedro Claver",
+      "José Celestino Mutis"
+    ],
+    "correcta": 1,
+    "fuente": "https://www.eltiempo.com/cultura/gente/la-novena-no-se-invento-en-colombia-el-pais-en-el-que-se-origino-y-quien-la-escribio-3409683",
+    "revisado": false
+  },
+  {
+    "id": "velitas",
+    "pregunta": "La noche de las velitas es la víspera de una fiesta. ¿De cuál?",
+    "opciones": [
+      "La Candelaria",
+      "Los Reyes Magos",
+      "La Inmaculada Concepción",
+      "Los Santos Inocentes"
+    ],
+    "correcta": 2,
+    "fuente": "https://www.radionacional.co/actualidad/dia-inmaculada-colombia",
+    "revisado": false
+  },
+  {
+    "id": "quimbaya",
+    "pregunta": "¿Qué municipio celebra el Festival de Velas y Faroles?",
+    "opciones": [
+      "Villa de Leyva, Boyacá",
+      "Barichara, Santander",
+      "Mompox, Bolívar",
+      "Quimbaya, Quindío"
+    ],
+    "correcta": 3,
+    "fuente": "https://www.mintic.gov.co/portal/inicio/Sala-de-prensa/Noticias/333211:Estampilla-en-conmemoracion-del-Festival-de-Velas-y-Faroles-de-Quimbaya",
+    "revisado": false
+  },
+  {
+    "id": "fechas",
+    "pregunta": "¿En qué días se juegan los aguinaldos?",
+    "opciones": [
+      "Del 16 al 24 de diciembre",
+      "Del 1 al 8 de diciembre",
+      "Del 24 al 31 de diciembre",
+      "Del 7 al 16 de diciembre"
+    ],
+    "correcta": 0,
+    "fuente": "https://cnnespanol.cnn.com/2022/12/16/aguinaldos-juegos-navidenos-colombia-orix",
+    "revisado": false
+  },
+  {
+    "id": "greccio",
+    "pregunta": "¿Quién montó el primer pesebre, en la Navidad de 1223?",
+    "opciones": [
+      "San Nicolás",
+      "San Francisco de Asís",
+      "San Ignacio de Loyola",
+      "Santa Clara de Asís"
+    ],
+    "correcta": 1,
+    "fuente": "https://www.aciprensa.com/noticias/102409/800-anos-del-primer-pesebre-de-la-historia-inspirado-por-san-francisco-de-asis",
+    "revisado": false
+  },
+  {
+    "id": "feria-cali",
+    "pregunta": "¿Qué feria empieza cada 25 de diciembre?",
+    "opciones": [
+      "La Feria de Manizales",
+      "La Feria de las Flores",
+      "La Feria de Cali",
+      "El Carnaval de Barranquilla"
+    ],
+    "correcta": 2,
+    "fuente": "https://www.eltiempo.com/cultura/gente/feria-de-cali-algunas-de-las-curiosidades-del-evento-que-comienza-el-25-de-diciembre-836549",
+    "revisado": false
+  },
+  {
+    "id": "pasto",
+    "pregunta": "¿En qué ciudad se celebra el Carnaval de Negros y Blancos?",
+    "opciones": ["Popayán", "Riosucio", "Ibagué", "Pasto"],
+    "correcta": 3,
+    "fuente": "https://ich.unesco.org/en/RL/carnaval-de-negros-y-blancos-00287",
+    "revisado": false
+  },
+  {
+    "id": "natilla",
+    "pregunta": "¿Qué espesa la natilla colombiana?",
+    "opciones": [
+      "La fécula de maíz",
+      "La harina de trigo",
+      "La gelatina",
+      "El queso rallado"
+    ],
+    "correcta": 0,
+    "fuente": "https://radionacional.co/cultura/gastronomia/recetas-navidenas-como-hacer-natilla",
+    "revisado": false
+  }
+]

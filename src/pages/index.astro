@@ -1,0 +1,27 @@
+---
+import { getCollection } from "astro:content"
+import App from "@/components/app/App"
+import { AUDIOS } from "@/data/audio"
+import Base from "@/layouts/Base.astro"
+import type { Parte } from "@/lib/texto"
+
+const partes: Parte[] = (await getCollection("novena"))
+  .sort((a, b) => a.data.orden - b.data.orden)
+  .map(({ id, data, body, filePath }) => ({
+    id,
+    ...data,
+    cuerpo: body ?? "",
+    archivo: filePath ?? id,
+  }))
+
+// Solo se anuncian los mp3 que existen: pedir uno que falta ensucia la consola.
+// De este glob se usan los nombres; los archivos se sirven desde public/.
+const archivos = Object.keys(import.meta.glob("/public/audio/*.mp3"))
+const audios = AUDIOS.filter((nombre) =>
+  archivos.includes(`/public/audio/${nombre}.mp3`)
+)
+---
+
+<Base titulo="Novena de Aguinaldos · LabX & RRHH">
+  <App client:only="react" partes={partes} audios={audios} />
+</Base>
