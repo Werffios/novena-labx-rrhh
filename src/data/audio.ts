@@ -24,6 +24,8 @@ export const AUDIOS = [
   "reloj",
   // Música
   "musica-fondo",
+  // Canto
+  "coro-gozos",
 ] as const
 
 export type NombreAudio = (typeof AUDIOS)[number]

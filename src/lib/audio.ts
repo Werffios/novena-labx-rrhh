@@ -19,10 +19,13 @@ let vozActual: {
 let musicaActiva = false
 let lecturaEnVivo = false
 let cantoEnVivo = false
+let cancion: { howl: Howl; terminar: () => void } | null = null
 
 export function registrarAudios(nombres: string[]) {
   existentes = new Set(nombres)
 }
+
+export const hayAudio = (nombre: NombreAudio) => existentes.has(nombre)
 
 function sonido(nombre: NombreAudio): Howl | null {
   if (!existentes.has(nombre)) return null
@@ -50,9 +53,10 @@ export function precargarAudios() {
 function ajustarMusica(ms = 700) {
   const musica = sonidos.get("musica-fondo")
   if (!musica || !musicaActiva) return
-  const meta = cantoEnVivo
-    ? 0
-    : VOLUMEN_MUSICA * (vozActual || lecturaEnVivo ? ATENUADA : 1)
+  const meta =
+    cantoEnVivo || cancion
+      ? 0
+      : VOLUMEN_MUSICA * (vozActual || lecturaEnVivo ? ATENUADA : 1)
   musica.fade(musica.volume(), meta, ms)
 }
 
@@ -105,6 +109,38 @@ export function hablar(nombre: NombreAudio): Promise<boolean> {
     howl.play()
     ajustarMusica(300)
   })
+}
+
+/**
+ * Una canción que la sala canta encima (el coro de los gozos). Calla la voz y
+ * la música mientras suena; `alTerminar` avisa cuando acaba o se detiene.
+ */
+export function cantar(nombre: NombreAudio, alTerminar: () => void): boolean {
+  callarCancion()
+  const howl = sonido(nombre)
+  if (!howl) return false
+  callarVoz()
+  const terminar = () => {
+    if (cancion?.terminar !== terminar) return
+    cancion = null
+    howl.off("end", terminar)
+    howl.off("playerror", terminar)
+    ajustarMusica()
+    alTerminar()
+  }
+  cancion = { howl, terminar }
+  howl.on("end", terminar)
+  howl.on("playerror", terminar)
+  howl.play()
+  ajustarMusica(300)
+  return true
+}
+
+export function callarCancion() {
+  const actual = cancion
+  if (!actual) return
+  actual.terminar()
+  actual.howl.stop()
 }
 
 export const esperar = (ms: number) =>

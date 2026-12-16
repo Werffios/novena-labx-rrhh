@@ -8,7 +8,8 @@ import {
 } from "@/components/imprenta/Grabados"
 import { Filete, Vineta } from "@/components/imprenta/Ornamentos"
 import type { NombreAudio } from "@/data/audio"
-import { callarVoz, hablar } from "@/lib/audio"
+import { Button } from "@/components/ui/button"
+import { callarCancion, callarVoz, cantar, hablar, hayAudio } from "@/lib/audio"
 import { useControles } from "@/lib/controles"
 import { DUR } from "@/lib/movimiento"
 import {
@@ -24,6 +25,9 @@ import { useJuego } from "@/store/juego"
 
 /** Un grabado por parte. Los gozos no llevan: el coro ocupa su lugar. */
 const GRABADOS = [Velitas, Estrella, Farol, Velitas, null, Pesebre, Farol]
+
+/** La canción del coro de los gozos, para cantar encima. */
+const CANCION: NombreAudio = "coro-gozos"
 
 export function Novena({
   partes,
@@ -47,6 +51,22 @@ export function Novena({
     return () => callarVoz(voz)
   }, [parte.orden])
 
+  const actual = paginas[pagina]
+  const conCancion =
+    actual.clase === "gozos" && actual.coro.length > 0 && hayAudio(CANCION)
+  // La página en que ya sonó la canción: ahí Espacio vuelve a pasar la página.
+  const [sonoEn, setSonoEn] = useState<number | null>(null)
+  const [cantando, setCantando] = useState(false)
+
+  // Al cambiar de página o de escena, la canción se calla.
+  useEffect(() => callarCancion, [pagina])
+
+  const alternarCancion = () => {
+    if (cantando) return callarCancion()
+    setSonoEn(pagina)
+    if (cantar(CANCION, () => setCantando(false))) setCantando(true)
+  }
+
   const pasar = (n: 1 | -1) => () => {
     if (pagina + n < 0 || pagina + n >= paginas.length) return false
     setPagina(pagina + n)
@@ -57,6 +77,9 @@ export function Novena({
       siguiente: pasar(1),
       anterior: pasar(-1),
       accion: () => {
+        // En el coro, Espacio primero pone la canción; la segunda vez avanza.
+        if (conCancion && !cantando && sonoEn !== pagina)
+          return alternarCancion()
         if (pasar(1)() !== false) return
         const { irAParte, avanzar } = useJuego.getState()
         if (indice < partes.length - 1) irAParte(indice + 1, 1)
@@ -66,7 +89,6 @@ export function Novena({
     presente
   )
 
-  const actual = paginas[pagina]
   const Grabado = GRABADOS[indice] ?? Estrella
   const enColumna = actual.clase === "lectura" || actual.clase === "pendiente"
 
@@ -100,7 +122,13 @@ export function Novena({
           exit={{ opacity: 0 }}
           transition={{ duration: DUR.rapido }}
         >
-          <Contenido pagina={actual} parte={parte} />
+          <Contenido
+            pagina={actual}
+            parte={parte}
+            cancion={
+              conCancion ? { cantando, alternar: alternarCancion } : undefined
+            }
+          />
         </motion.div>
       </AnimatePresence>
 
@@ -114,7 +142,15 @@ export function Novena({
   )
 }
 
-function Contenido({ pagina, parte }: { pagina: Pagina; parte: Parte }) {
+function Contenido({
+  pagina,
+  parte,
+  cancion,
+}: {
+  pagina: Pagina
+  parte: Parte
+  cancion?: { cantando: boolean; alternar: () => void }
+}) {
   switch (pagina.clase) {
     case "lectura":
       return (
@@ -141,6 +177,19 @@ function Contenido({ pagina, parte }: { pagina: Pagina; parte: Parte }) {
                   <Verso key={i}>{verso}</Verso>
                 ))}
               </div>
+              {cancion && (
+                <Button
+                  size="sm"
+                  variant={cancion.cantando ? "outline" : "default"}
+                  className="mt-10"
+                  aria-pressed={cancion.cantando}
+                  onClick={cancion.alternar}
+                >
+                  {cancion.cantando
+                    ? "Detener la canción"
+                    : "Cantar con la canción"}
+                </Button>
+              )}
             </div>
           )}
         </div>
