@@ -1,0 +1,17 @@
+[
+  {
+    "archivo": "pieza-1",
+    "segundos": 120,
+    "prompt": "Instrumental Colombian Andean Christmas music with a gentle bambuco feel, warm and nostalgic, tiple and nylon-string acoustic guitar with a soft bandola melody, light maracas, 100 BPM, in G major, intimate acoustic recording, steady even dynamics for background listening, no vocals, no dramatic intro or ending"
+  },
+  {
+    "archivo": "pieza-2",
+    "segundos": 120,
+    "prompt": "Instrumental Colombian Christmas novena background music, tender and calm, slow pasillo feel in 3/4, bandola and tiple duet over soft guitar bass lines, 90 BPM, in D major, warm acoustic home recording, constant quiet level, no vocals, no dramatic intro or ending"
+  },
+  {
+    "archivo": "pieza-3",
+    "segundos": 120,
+    "prompt": "Instrumental cheerful Colombian Christmas aguinaldo music, playful and warm, tiple and acoustic guitar strumming with guacharaca, maracas and a soft hand drum, 110 BPM, in C major, acoustic and gentle, background level, no vocals, no dramatic intro or ending"
+  }
+]

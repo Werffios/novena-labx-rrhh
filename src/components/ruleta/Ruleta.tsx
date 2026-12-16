@@ -174,7 +174,8 @@ function Casilla({
       ? "var(--papel-sombra)"
       : "var(--papel)"
   const lineas = renglones(opcion.etiqueta, total)
-  const letra = total > 12 ? 30 : 36
+  // Sorteo la dibuja al 86 %: 31 px quedan en 26,7 px, el mínimo legible.
+  const letra = total > 12 ? 31 : 36
 
   return (
     <g>

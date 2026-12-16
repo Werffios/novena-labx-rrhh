@@ -93,8 +93,11 @@ export default function App({ partes, audios }: Props) {
   useEffect(() => silenciar(silencio), [silencio])
   useEffect(() => {
     if (visible !== "portada" && visible !== "intro") empezarMusica()
-    atenuarPorLectura(visible === "novena")
-  }, [visible])
+    atenuarPorLectura(
+      visible === "novena",
+      visible === "novena" && partes[parte]?.tipo === "villancico"
+    )
+  }, [visible, parte, partes])
 
   const comenzar = () => {
     precargarAudios()

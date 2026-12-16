@@ -18,7 +18,7 @@ export function Tarjeta({
   const reducido = useReducedMotion()
   return (
     <motion.div
-      className="absolute inset-0 z-10 grid place-items-center bg-tinta/25"
+      className="absolute inset-0 z-10 grid place-items-center"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

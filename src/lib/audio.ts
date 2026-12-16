@@ -18,6 +18,7 @@ let vozActual: {
 } | null = null
 let musicaActiva = false
 let lecturaEnVivo = false
+let cantoEnVivo = false
 
 export function registrarAudios(nombres: string[]) {
   existentes = new Set(nombres)
@@ -30,6 +31,9 @@ function sonido(nombre: NombreAudio): Howl | null {
     howl = new Howl({
       src: [`${import.meta.env.BASE_URL}audio/${nombre}.mp3`],
       loop: nombre === "musica-fondo",
+      // Varios minutos decodificados de una vez pesan cientos de MB en memoria:
+      // la música se reproduce por partes desde el archivo.
+      html5: nombre === "musica-fondo",
       volume: nombre === "musica-fondo" ? 0 : 1,
       onloaderror: () => existentes.delete(nombre),
     })
@@ -46,7 +50,9 @@ export function precargarAudios() {
 function ajustarMusica(ms = 700) {
   const musica = sonidos.get("musica-fondo")
   if (!musica || !musicaActiva) return
-  const meta = VOLUMEN_MUSICA * (vozActual || lecturaEnVivo ? ATENUADA : 1)
+  const meta = cantoEnVivo
+    ? 0
+    : VOLUMEN_MUSICA * (vozActual || lecturaEnVivo ? ATENUADA : 1)
   musica.fade(musica.volume(), meta, ms)
 }
 
@@ -58,9 +64,13 @@ export function empezarMusica() {
   ajustarMusica(1600)
 }
 
-/** Mientras alguien lee en la sala, la música queda de fondo. */
-export function atenuarPorLectura(activa: boolean) {
+/**
+ * Mientras alguien lee en la sala, la música queda de fondo; mientras todos
+ * cantan el villancico, se calla para no chocar con el canto.
+ */
+export function atenuarPorLectura(activa: boolean, canto = false) {
   lecturaEnVivo = activa
+  cantoEnVivo = canto
   ajustarMusica()
 }
 

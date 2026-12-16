@@ -154,9 +154,7 @@ export function Inscripcion() {
   return (
     <section className="absolute inset-0 flex gap-14 px-20 pt-16 pb-24">
       <div className="flex w-134 shrink-0 flex-col">
-        <h1 className="font-titulo text-[68px] leading-[1.1]">
-          ¿Quién vino hoy?
-        </h1>
+        <h1 className="font-titulo text-subtitulo">¿Quién vino hoy?</h1>
         <Filete className="mt-5 text-carmin" />
         <form
           className="mt-10 flex flex-col"
@@ -269,12 +267,12 @@ export function Inscripcion() {
           className="flex h-19 items-center justify-between gap-6"
           aria-live="polite"
         >
-          <p className="font-titulo text-[62px] italic">
+          <p className="font-titulo text-lectura italic">
             {nombres.length} {nombres.length === 1 ? "asistente" : "asistentes"}
           </p>
           <p className="text-nota">
             {lectores.length} {lectores.length === 1 ? "lector" : "lectores"}{" "}
-            <span className="mx-3 text-carmin">✦</span> {jugadores.length}{" "}
+            <span className="mx-3 text-carmin">·</span> {jugadores.length}{" "}
             {jugadores.length === 1 ? "jugador" : "jugadores"}
           </p>
         </div>

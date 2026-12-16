@@ -1,0 +1,54 @@
+[
+  {
+    "archivo": "intro",
+    "texto": "[warm, welcoming] Hola a todos. Bienvenidos al tercer día de la Novena de Aguinaldos, de Lab Equis y Recursos Humanos... Hoy vamos a rezar juntos, a cantar, y a jugar un rato. Acomódense, que ya vamos a empezar."
+  },
+  {
+    "archivo": "elegido",
+    "texto": "[slow, building suspense] Y quien leerá es..."
+  },
+  {
+    "archivo": "parte-1",
+    "texto": "[calm, reverent] Empezamos con la oración para todos los días."
+  },
+  {
+    "archivo": "parte-2",
+    "texto": "[calm, reverent] Ahora... la consideración para el día tercero."
+  },
+  {
+    "archivo": "parte-3",
+    "texto": "[calm, reverent] Sigue la oración a la Santísima Virgen."
+  },
+  {
+    "archivo": "parte-4",
+    "texto": "[calm, reverent] Ahora... la oración a San José."
+  },
+  {
+    "archivo": "parte-5",
+    "texto": "[calm, inviting] Llegan los gozos. Quien lee dice las estrofas... y todos respondemos el coro."
+  },
+  {
+    "archivo": "parte-6",
+    "texto": "[calm, reverent] Vamos con la oración al Niño Jesús."
+  },
+  {
+    "archivo": "parte-7",
+    "texto": "[joyful, inviting] Y para terminar la novena... cantemos todos un villancico."
+  },
+  {
+    "archivo": "juego-aguinaldos",
+    "texto": "[cheerful, playful] Llegó la hora de los aguinaldos. La ruleta escoge a dos personas, y el juego que les toca. [mischievously] Ojo, que el aguinaldo vale hasta el veinticuatro."
+  },
+  {
+    "archivo": "juego-villancicos",
+    "texto": "[cheerful, playful] Adivina el villancico. En la tarjeta van a ver unos emojis. El primero que diga cuál villancico es... se gana el punto."
+  },
+  {
+    "archivo": "juego-trivia",
+    "texto": "[cheerful, curious] Ahora, la trivia navideña. Una pregunta, cuatro opciones... y veinte segundos para pensar."
+  },
+  {
+    "archivo": "despedida",
+    "texto": "[warm, grateful] Gracias por acompañarnos en este tercer día de la novena. De parte de Lab Equis y Recursos Humanos... feliz Navidad para ustedes, y para sus familias."
+  }
+]
