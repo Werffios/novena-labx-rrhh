@@ -27,11 +27,18 @@ export interface Boleta {
   aguinaldo: string
 }
 
+export type Grupo = "lectores" | "jugadores"
+export type Preferencias = Record<Grupo, boolean>
+
 interface Datos {
   escena: Escena
   /** Parte de la novena que está en pantalla. */
   parte: number
+  pagina: number
   nombres: string[]
+  lectores: string[]
+  jugadores: string[]
+  pareja: string[]
   /** Quienes ya salieron en la vuelta actual de la ruleta de lectores. */
   usados: string[]
   /** id de la parte → quien lee. */
@@ -39,6 +46,8 @@ interface Datos {
   boletas: Boleta[]
   /** id del acertijo o la pregunta → quien se llevó el punto. El marcador sale de aquí. */
   puntos: Record<string, string>
+  /** Segundos restantes o respuesta ya mostrada, por tarjeta. */
+  tarjetas: Record<string, number | "resuelta">
   villancico: number
   pregunta: number
   silencio: boolean
@@ -51,12 +60,19 @@ interface Acciones {
   irAParte: (parte: number, direccion: 1 | -1) => void
   avanzar: () => void
   retroceder: () => void
-  inscribir: (crudos: string[]) => { nuevos: string[]; repetidos: string[] }
+  irAPagina: (pagina: number) => void
+  inscribir: (
+    crudos: string[],
+    preferencias?: Preferencias
+  ) => { nuevos: string[]; repetidos: string[] }
+  participar: (grupo: Grupo, nombres: string[], activar: boolean) => void
   quitar: (nombre: string) => void
   asignar: (parte: string, nombre: string) => void
   liberar: (parte: string) => void
+  elegirPareja: (personas: string[]) => void
   guardarBoleta: (boleta: Boleta) => void
   darPunto: (id: string, nombre: string) => void
+  guardarTarjeta: (id: string, estado: number | "resuelta") => void
   irAVillancico: (indice: number) => void
   irAPregunta: (indice: number) => void
   alternarSilencio: () => void
@@ -66,11 +82,16 @@ interface Acciones {
 const INICIAL: Datos = {
   escena: "portada",
   parte: 0,
+  pagina: 0,
   nombres: [],
+  lectores: [],
+  jugadores: [],
+  pareja: [],
   usados: [],
   asignaciones: {},
   boletas: [],
   puntos: {},
+  tarjetas: {},
   villancico: 0,
   pregunta: 0,
   silencio: false,
@@ -83,21 +104,68 @@ const textos = (v: unknown): string[] =>
 const indice = (v: unknown): number =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 0
 
+export const PREFERENCIAS_INICIALES: Preferencias = {
+  lectores: false,
+  jugadores: true,
+}
+
+// Un cambio de preferencias retira los turnos pendientes, sin tocar los
+// puntos obtenidos ni las boletas que ya se entregaron.
+function turnos(
+  s: Pick<Datos, "usados" | "asignaciones" | "pareja">,
+  lectores: string[],
+  jugadores: string[]
+) {
+  return {
+    lectores,
+    jugadores,
+    usados: s.usados.filter((n) => lectores.includes(n)),
+    asignaciones: Object.fromEntries(
+      Object.entries(s.asignaciones).filter(([, n]) => lectores.includes(n))
+    ),
+    pareja: s.pareja.filter((n) => jugadores.includes(n)),
+  }
+}
+
 /** Lo guardado puede venir dañado: se rescata lo que sirva. */
 function sanear(g: unknown): Datos {
   if (!esObjeto(g)) return INICIAL
+  const nombres = [...new Set(textos(g.nombres))]
+  // Antes de la versión 3 todos participaban en ambas actividades.
+  const grupo = (valor: unknown) =>
+    Array.isArray(valor) ? nombres.filter((n) => valor.includes(n)) : nombres
+  const asignaciones = esObjeto(g.asignaciones)
+    ? Object.fromEntries(
+        Object.entries(g.asignaciones).filter(
+          (par): par is [string, string] => typeof par[1] === "string"
+        )
+      )
+    : {}
   return {
     escena: ESCENAS.find((e) => e === g.escena) ?? "portada",
     parte: indice(g.parte),
-    nombres: textos(g.nombres),
-    usados: textos(g.usados),
-    asignaciones: esObjeto(g.asignaciones)
+    pagina: indice(g.pagina),
+    tarjetas: esObjeto(g.tarjetas)
       ? Object.fromEntries(
-          Object.entries(g.asignaciones).filter(
-            (par): par is [string, string] => typeof par[1] === "string"
+          Object.entries(g.tarjetas).filter(
+            (par): par is [string, number | "resuelta"] =>
+              par[1] === "resuelta" ||
+              (typeof par[1] === "number" &&
+                par[1] >= 0 &&
+                Number.isFinite(par[1]))
           )
         )
       : {},
+    nombres,
+    ...turnos(
+      {
+        asignaciones,
+        usados: textos(g.usados),
+        pareja: [...new Set(textos(g.pareja))].slice(0, 2),
+      },
+      grupo(g.lectores),
+      grupo(g.jugadores)
+    ),
     boletas: Array.isArray(g.boletas)
       ? (g.boletas as unknown[]).filter((b): b is Boleta =>
           esObjeto(b)
@@ -136,7 +204,13 @@ export const useJuego = create<Datos & Acciones>()(
             ESCENAS.indexOf(escena) >= ESCENAS.indexOf(s.escena) ? 1 : -1,
         })),
       irAParte: (parte, direccion) =>
-        set({ escena: "novena", parte, direccion }),
+        set({
+          escena: "novena",
+          parte,
+          direccion,
+          pagina: direccion === 1 ? 0 : Number.MAX_SAFE_INTEGER,
+        }),
+      irAPagina: (pagina) => set({ pagina }),
       avanzar: () => {
         const i = ESCENAS.indexOf(get().escena)
         if (i < ESCENAS.length - 1)
@@ -147,7 +221,7 @@ export const useJuego = create<Datos & Acciones>()(
         if (i > 0) set({ escena: ESCENAS[i - 1], direccion: -1 })
       },
 
-      inscribir: (crudos) => {
+      inscribir: (crudos, preferencias = PREFERENCIAS_INICIALES) => {
         // clave → nombre tal como ya está escrito en la lista
         const claves = new Map(get().nombres.map((n) => [claveNombre(n), n]))
         const nuevos: string[] = []
@@ -163,19 +237,45 @@ export const useJuego = create<Datos & Acciones>()(
             nuevos.push(nombre)
           }
         }
-        if (nuevos.length) set((s) => ({ nombres: [...s.nombres, ...nuevos] }))
+        if (nuevos.length)
+          set((s) => ({
+            nombres: [...s.nombres, ...nuevos],
+            lectores: preferencias.lectores
+              ? [...s.lectores, ...nuevos]
+              : s.lectores,
+            jugadores: preferencias.jugadores
+              ? [...s.jugadores, ...nuevos]
+              : s.jugadores,
+          }))
         return { nuevos, repetidos }
       },
+      participar: (grupo, nombres, activar) =>
+        set((s) => {
+          const cambio = new Set(nombres)
+          const lista = s.nombres.filter((n) =>
+            cambio.has(n) ? activar : s[grupo].includes(n)
+          )
+          return turnos(
+            s,
+            grupo === "lectores" ? lista : s.lectores,
+            grupo === "jugadores" ? lista : s.jugadores
+          )
+        }),
       quitar: (nombre) =>
         set((s) => ({
           nombres: s.nombres.filter((n) => n !== nombre),
-          usados: s.usados.filter((n) => n !== nombre),
+          ...turnos(
+            s,
+            s.lectores.filter((n) => n !== nombre),
+            s.jugadores.filter((n) => n !== nombre)
+          ),
         })),
 
       asignar: (parte, nombre) =>
         set((s) => {
-          const vueltaNueva =
-            disponibles(s.nombres, s.usados).length === s.nombres.length
+          const opciones = disponibles(s.lectores, s.usados)
+          if (!opciones.includes(nombre)) return s
+          const vueltaNueva = opciones.length === s.lectores.length
           return {
             asignaciones: { ...s.asignaciones, [parte]: nombre },
             usados: vueltaNueva ? [nombre] : [...s.usados, nombre],
@@ -188,17 +288,26 @@ export const useJuego = create<Datos & Acciones>()(
           ),
         })),
 
+      elegirPareja: (pareja) => set({ pareja }),
       guardarBoleta: (boleta) =>
-        set((s) => ({ boletas: [...s.boletas, boleta] })),
+        set((s) =>
+          boleta.personas.every((n) => s.jugadores.includes(n)) &&
+          boleta.personas[0] !== boleta.personas[1]
+            ? { boletas: [...s.boletas, boleta], pareja: [] }
+            : s
+        ),
 
       // Tocar a quien ya tenía el punto se lo quita.
       darPunto: (id, nombre) =>
         set((s) => {
+          if (!s.jugadores.includes(nombre)) return s
           const puntos = { ...s.puntos }
           if (puntos[id] === nombre) delete puntos[id]
           else puntos[id] = nombre
           return { puntos }
         }),
+      guardarTarjeta: (id, estado) =>
+        set((s) => ({ tarjetas: { ...s.tarjetas, [id]: estado } })),
       irAVillancico: (villancico) => set({ villancico }),
       irAPregunta: (pregunta) => set({ pregunta }),
 
@@ -207,18 +316,23 @@ export const useJuego = create<Datos & Acciones>()(
     }),
     {
       name: "novena-labx-2026",
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
       migrate: (guardado) => sanear(guardado),
       merge: (guardado, actual) => ({ ...actual, ...sanear(guardado) }),
       partialize: (s): Datos => ({
         escena: s.escena,
         parte: s.parte,
+        pagina: s.pagina,
         nombres: s.nombres,
+        lectores: s.lectores,
+        jugadores: s.jugadores,
+        pareja: s.pareja,
         usados: s.usados,
         asignaciones: s.asignaciones,
         boletas: s.boletas,
         puntos: s.puntos,
+        tarjetas: s.tarjetas,
         villancico: s.villancico,
         pregunta: s.pregunta,
         silencio: s.silencio,

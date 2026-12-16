@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useState } from "react"
-import { motion } from "motion/react"
+import { motion, useIsPresent } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { detenerEfecto, efecto } from "@/lib/audio"
 import { CURVA, DUR } from "@/lib/movimiento"
 import { claveNombre, limpiarNombre, nombreCorto } from "@/lib/nombres"
+import { useCuenta } from "@/lib/reloj"
 import { cn } from "@/lib/utils"
 import { useJuego } from "@/store/juego"
 
@@ -15,32 +16,28 @@ const ALTO_VELA = 330
  * nuevo (con `key`), así que siempre arranca entera.
  */
 export function Vela({
+  id,
   segundos,
   corriendo,
 }: {
+  id: string
   segundos: number
   corriendo: boolean
 }) {
-  const [resta, setResta] = useState(segundos)
+  const presente = useIsPresent()
+  const [inicial] = useState(() => {
+    const t = useJuego.getState().tarjetas[id]
+    return typeof t === "number" ? Math.min(segundos, t) : segundos
+  })
+  const resta = useCuenta(inicial, corriendo && presente)
   const entero = Math.ceil(resta)
   const apagada = resta <= 0
 
-  useEffect(() => {
-    if (!corriendo) return
-    const fin = performance.now() + segundos * 1000
-    const reloj = setInterval(() => {
-      const falta = Math.max(0, (fin - performance.now()) / 1000)
-      setResta(falta)
-      if (falta === 0) clearInterval(reloj)
-    }, 60)
-    return () => {
-      clearInterval(reloj)
-      detenerEfecto("reloj")
-    }
-  }, [corriendo, segundos])
+  useEffect(() => () => detenerEfecto("reloj"), [])
 
   const alCambiar = useEffectEvent((valor: number) => {
-    if (!corriendo) return
+    if (!corriendo || !presente) return
+    useJuego.getState().guardarTarjeta(id, valor)
     if (valor === 0) efecto("error", 0.7)
     else if (valor <= 5) efecto("reloj", 0.8)
   })
@@ -147,8 +144,9 @@ export function Sello({
  */
 export function PuntoPara({ id }: { id: string }) {
   const ganador = useJuego((s) => s.puntos[id])
-  const nombres = useJuego((s) => s.nombres)
-  const { darPunto, inscribir } = useJuego.getState()
+  const nombres = useJuego((s) => s.jugadores)
+  const { darPunto, inscribir, participar } = useJuego.getState()
+  const asistentes = useJuego((s) => s.nombres)
   const [busca, setBusca] = useState("")
 
   const limpio = limpiarNombre(busca)
@@ -156,7 +154,9 @@ export function PuntoPara({ id }: { id: string }) {
   const lista = clave
     ? nombres.filter((n) => claveNombre(n).includes(clave))
     : nombres
-  const nuevo = limpio !== "" && !nombres.some((n) => claveNombre(n) === clave)
+  const registrado = asistentes.find((n) => claveNombre(n) === clave)
+  const nuevo = limpio !== "" && !registrado
+  const inactivo = registrado && !nombres.includes(registrado)
 
   const elegir = (nombre: string) => {
     if (ganador !== nombre) efecto("acierto")
@@ -179,7 +179,9 @@ export function PuntoPara({ id }: { id: string }) {
         className="mt-4 flex flex-col"
         onSubmit={(e) => {
           e.preventDefault()
-          if (lista.length === 1) elegir(lista[0])
+          if (inactivo) return
+          if (registrado) elegir(registrado)
+          else if (lista.length === 1) elegir(lista[0])
           else if (nuevo) anotar()
         }}
       >
@@ -215,6 +217,19 @@ export function PuntoPara({ id }: { id: string }) {
           </li>
         ))}
       </ul>
+      {inactivo && (
+        <Button
+          variant="link"
+          size="texto"
+          className="mt-4 text-left whitespace-normal"
+          onClick={() => {
+            participar("jugadores", [registrado], true)
+            elegir(registrado)
+          }}
+        >
+          Incluir en juegos y darle el punto
+        </Button>
+      )}
       {nuevo && (
         <Button
           variant="link"

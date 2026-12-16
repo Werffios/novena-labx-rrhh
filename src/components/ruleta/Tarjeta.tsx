@@ -18,30 +18,37 @@ export function Tarjeta({
   const reducido = useReducedMotion()
   return (
     <motion.div
-      role="dialog"
-      aria-label={titulo}
-      className="absolute z-10"
-      style={{ left: "50%", top: "50%", translate: "-50% -50%" }}
-      initial={reducido ? { opacity: 0 } : { y: -1250, rotate: -11 }}
-      animate={reducido ? { opacity: 1 } : { y: 0, rotate: -1.5 }}
-      exit={
-        reducido
-          ? { opacity: 0 }
-          : {
-              y: 1250,
-              rotate: 7,
-              transition: { duration: DUR.caida, ease: CURVA.caida },
-            }
-      }
-      transition={reducido ? { duration: DUR.fundido } : RESORTE.tarjeta}
+      className="absolute inset-0 z-10 grid place-items-center bg-tinta/25"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: DUR.base }}
     >
-      <div className="absolute inset-0 translate-x-1 translate-y-1 border-3 border-tinta bg-papel-sombra" />
-      <div
-        className={cn("relative border-3 border-tinta bg-papel", className)}
-        aria-live="polite"
+      <motion.div
+        role="dialog"
+        aria-label={titulo}
+        className="relative"
+        initial={reducido ? { opacity: 0 } : { y: -1250, rotate: -11 }}
+        animate={reducido ? { opacity: 1 } : { y: 0, rotate: -1.5 }}
+        exit={
+          reducido
+            ? { opacity: 0 }
+            : {
+                y: 1250,
+                rotate: 7,
+                transition: { duration: DUR.caida, ease: CURVA.caida },
+              }
+        }
+        transition={reducido ? { duration: DUR.fundido } : RESORTE.tarjeta}
       >
-        {children}
-      </div>
+        <div className="absolute inset-0 translate-x-1 translate-y-1 border-3 border-tinta bg-papel-sombra" />
+        <div
+          className={cn("relative border-3 border-tinta bg-papel", className)}
+          aria-live="polite"
+        >
+          {children}
+        </div>
+      </motion.div>
     </motion.div>
   )
 }

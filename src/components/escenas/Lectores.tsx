@@ -6,7 +6,8 @@ import { comoOpciones, Sorteo } from "@/components/ruleta/Sorteo"
 import { Tarjeta } from "@/components/ruleta/Tarjeta"
 import { useSorteo } from "@/components/ruleta/useSorteo"
 import { Button } from "@/components/ui/button"
-import { efecto, hablarOEsperar } from "@/lib/audio"
+import { efecto, hablar } from "@/lib/audio"
+import { reloj } from "@/lib/reloj"
 import { rafaga } from "@/lib/confeti"
 import { useControles } from "@/lib/controles"
 import { disponibles, nombreCorto } from "@/lib/nombres"
@@ -18,7 +19,7 @@ const CUANTAS = ["", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete"]
 
 export function Lectores({ partes }: { partes: Parte[] }) {
   const presente = useIsPresent()
-  const nombres = useJuego((s) => s.nombres)
+  const nombres = useJuego((s) => s.lectores)
   const asignaciones = useJuego((s) => s.asignaciones)
   const { asignar, liberar, irA, irAParte } = useJuego.getState()
 
@@ -38,8 +39,9 @@ export function Lectores({ partes }: { partes: Parte[] }) {
   const girar = (parte: Parte | undefined = pendientes[0]) => {
     if (girando || !parte) return
     setElegido(null)
-    void sortear(enJuego(), async ({ etiqueta: nombre }) => {
-      await hablarOEsperar("elegido", 350)
+    void sortear(enJuego(), async ({ etiqueta: nombre }, signal) => {
+      const sono = await hablar("elegido")
+      if (!(await reloj.esperar(sono ? 0 : 350, signal))) return
       asignar(parte.id, nombre)
       setElegido({ nombre, parte })
       efecto("campanitas")
@@ -85,11 +87,14 @@ export function Lectores({ partes }: { partes: Parte[] }) {
       <section className="absolute inset-0 flex flex-col justify-center gap-12 px-40">
         <Filete tipo="triple" className="w-75 text-carmin" />
         <h1 className="max-w-300 font-titulo text-titulo">
-          Para girar la ruleta hacen falta nombres
+          Todavía no hay lectores voluntarios
         </h1>
-        <Button className="self-start" onClick={() => irA("inscripcion")}>
-          Anotar a la gente
-        </Button>
+        <div className="flex gap-8">
+          <Button onClick={() => irA("inscripcion")}>Elegir lectores</Button>
+          <Button variant="outline" onClick={() => irAParte(0, 1)}>
+            Continuar sin sorteo
+          </Button>
+        </div>
       </section>
     )
   }
@@ -120,7 +125,7 @@ export function Lectores({ partes }: { partes: Parte[] }) {
                   aria-hidden
                   className="mx-1 flex-1 border-b-4 border-dotted border-current"
                 />
-                <span className="font-titulo whitespace-nowrap italic">
+                <span className="min-w-0 truncate font-titulo italic">
                   {!parte.lector
                     ? "todos"
                     : lector
@@ -137,10 +142,14 @@ export function Lectores({ partes }: { partes: Parte[] }) {
         <div className="mt-auto flex items-center gap-8">
           {pendientes.length > 0 ? (
             <>
-              <Button disabled={girando} onClick={() => girar()}>
-                Gira la ruleta
+              <Button disabled={girando || !!elegido} onClick={() => girar()}>
+                {girando
+                  ? "Sorteando…"
+                  : opciones.length > 16
+                    ? "Gira la tómbola"
+                    : "Gira la ruleta"}
               </Button>
-              <p className="text-nota whitespace-nowrap italic">
+              <p className="text-rotulo-lg italic">
                 {pendientes.length === 1
                   ? "Falta una lectura"
                   : `Faltan ${CUANTAS[pendientes.length] ?? pendientes.length} lecturas`}
@@ -152,9 +161,7 @@ export function Lectores({ partes }: { partes: Parte[] }) {
         </div>
       </div>
 
-      <div className="absolute top-5 left-242">
-        <Sorteo ref={ref} opciones={opciones} />
-      </div>
+      <Sorteo ref={ref} opciones={opciones} girando={girando} />
 
       <AnimatePresence>
         {elegido && (
@@ -193,7 +200,11 @@ function Estampita({
         <p
           className={cn(
             "mt-5 font-titulo-sc text-balance",
-            nombre.length > 15 ? "text-titulo" : "text-titulo-lg"
+            nombre.length > 28
+              ? "text-subtitulo break-words"
+              : nombre.length > 15
+                ? "text-titulo break-words"
+                : "text-titulo-lg"
           )}
         >
           {nombre}

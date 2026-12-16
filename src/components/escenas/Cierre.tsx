@@ -8,6 +8,8 @@ import { rafaga } from "@/lib/confeti"
 import { useControles } from "@/lib/controles"
 import { CURVA, DUR } from "@/lib/movimiento"
 
+import { reloj } from "@/lib/reloj"
+
 const CUENTA = 10
 
 type Paso = "gracias" | "foto" | "creditos"
@@ -21,16 +23,18 @@ export function Cierre() {
   const i = PASOS.indexOf(paso)
 
   useEffect(() => {
-    if (cuenta === null || cuenta === 0) return
-    const reloj = setTimeout(() => {
+    if (!presente || cuenta === null || cuenta === 0) return
+    const espera = new AbortController()
+    void reloj.esperar(1000, espera.signal).then((listo) => {
+      if (!listo) return
       setCuenta(cuenta - 1)
       if (cuenta === 1) {
         efecto("campanitas")
         rafaga(0.5, 0.3)
       } else if (cuenta <= 6) efecto("reloj")
-    }, 1000)
-    return () => clearTimeout(reloj)
-  }, [cuenta])
+    })
+    return () => espera.abort()
+  }, [cuenta, presente])
 
   useEffect(() => {
     if (paso !== "creditos") return
@@ -85,7 +89,7 @@ export function Cierre() {
           </div>
         )}
 
-        {paso === "foto" && <Foto cuenta={cuenta} />}
+        {paso === "foto" && <Foto cuenta={cuenta} seguir={seguir} />}
 
         {paso === "creditos" && (
           <div className="flex h-full items-center justify-between px-30">
@@ -110,7 +114,13 @@ export function Cierre() {
   )
 }
 
-function Foto({ cuenta }: { cuenta: number | null }) {
+function Foto({
+  cuenta,
+  seguir,
+}: {
+  cuenta: number | null
+  seguir: () => void
+}) {
   return (
     <div className="absolute inset-11 grid place-items-center border-3 border-tinta text-carmin">
       <Orla className="absolute inset-x-12 top-6" />
@@ -124,6 +134,9 @@ function Foto({ cuenta }: { cuenta: number | null }) {
           <p className="mt-10 text-lectura italic">
             Los de atrás, de pie. Los de adelante, sentados.
           </p>
+          <Button className="mt-12" onClick={seguir}>
+            Iniciar cuenta de 10 segundos
+          </Button>
         </div>
       ) : cuenta > 0 ? (
         <motion.p

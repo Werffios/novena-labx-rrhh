@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react"
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from "react"
 import {
   AnimatePresence,
   motion,
@@ -6,6 +6,8 @@ import {
   useReducedMotion,
 } from "motion/react"
 import { BarraControles } from "@/components/app/BarraControles"
+import { Indice } from "@/components/app/Indice"
+import { reloj } from "@/lib/reloj"
 import { Lienzo } from "@/components/app/Lienzo"
 import { Pausa } from "@/components/app/Pausa"
 import { PanelReinicio } from "@/components/app/PanelReinicio"
@@ -73,12 +75,19 @@ export default function App({ partes, audios }: Props) {
   // Al cargar siempre se ve la portada: el audio necesita un primer gesto.
   const [abierta, setAbierta] = useState(false)
   const [enPausa, setEnPausa] = useState(false)
+  const [indiceAbierto, setIndiceAbierto] = useState(false)
   const [reiniciando, setReiniciando] = useState(false)
   const [lienzo, setLienzo] = useState<HTMLElement | null>(null)
 
   const parte = Math.min(parteGuardada, partes.length - 1)
   const visible = abierta ? escena : "portada"
   const clave = visible === "novena" ? `novena-${parte}` : visible
+
+  const detenido = enPausa || indiceAbierto || reiniciando
+  useLayoutEffect(() => {
+    reloj.pausar(detenido)
+    return () => reloj.pausar(false)
+  }, [detenido])
 
   useEffect(() => registrarAudios(audios), [audios])
   useEffect(() => silenciar(silencio), [silencio])
@@ -118,8 +127,33 @@ export default function App({ partes, audios }: Props) {
     }
     if (e.ctrlKey || e.altKey || e.metaKey || reiniciando) return
 
+    if (indiceAbierto) {
+      if (!e.repeat && e.key.toLowerCase() === "i") setIndiceAbierto(false)
+      return
+    }
+    if (enPausa) {
+      if (
+        [
+          "ArrowRight",
+          "PageDown",
+          "ArrowLeft",
+          "PageUp",
+          " ",
+          "Enter",
+          "Escape",
+          "b",
+          "B",
+          ".",
+        ].includes(e.key)
+      ) {
+        e.preventDefault()
+        if (!e.repeat) setEnPausa(false)
+      }
+      return
+    }
+
     const donde = e.target instanceof Element ? e.target : null
-    const escribiendo = donde?.closest("input, textarea")
+    const escribiendo = donde?.closest('input:not([type="checkbox"]), textarea')
     if (escribiendo) {
       if (e.key === "Escape") (escribiendo as HTMLElement).blur()
       const pasaPagina = e.key === "PageDown" || e.key === "PageUp"
@@ -140,7 +174,7 @@ export default function App({ partes, audios }: Props) {
       case " ":
       case "Enter":
         // Si el foco está en un botón, el navegador ya lo oprime.
-        if (donde?.closest("button, a")) return
+        if (donde?.closest("button, a, input")) return
         e.preventDefault()
         if (!e.repeat) despachar("accion")
         return
@@ -150,6 +184,9 @@ export default function App({ partes, audios }: Props) {
     }
     if (e.repeat) return
     switch (e.key.toLowerCase()) {
+      case "i":
+        if (visible !== "portada") setIndiceAbierto(true)
+        return
       case "b":
       case ".":
         setEnPausa((p) => !p)
@@ -176,27 +213,36 @@ export default function App({ partes, audios }: Props) {
   return (
     <MotionConfig reducedMotion="user">
       <Lienzo ref={setLienzo}>
-        <AnimatePresence initial={false} custom={direccion}>
-          <Hoja key={clave} direccion={direccion}>
-            {visible === "portada" && (
-              <Portada
-                alComenzar={comenzar}
-                continua={escena !== "portada" && escena !== "intro"}
-              />
-            )}
-            {visible === "intro" && <Intro />}
-            {visible === "inscripcion" && <Inscripcion />}
-            {visible === "lectores" && <Lectores partes={partes} />}
-            {visible === "novena" && <Novena partes={partes} indice={parte} />}
-            {visible === "menu" && <Menu />}
-            {visible === "aguinaldos" && <Aguinaldos />}
-            {visible === "villancicos" && <Villancicos />}
-            {visible === "trivia" && <Trivia />}
-            {visible === "marcador" && <Marcador />}
-            {visible === "cierre" && <Cierre />}
-          </Hoja>
-        </AnimatePresence>
-
+        <div inert={detenido}>
+          <AnimatePresence initial={false} custom={direccion}>
+            <Hoja key={clave} direccion={direccion}>
+              {visible === "portada" && (
+                <Portada
+                  alComenzar={comenzar}
+                  continua={escena !== "portada" && escena !== "intro"}
+                />
+              )}
+              {visible === "intro" && <Intro />}
+              {visible === "inscripcion" && <Inscripcion />}
+              {visible === "lectores" && <Lectores partes={partes} />}
+              {visible === "novena" && (
+                <Novena partes={partes} indice={parte} />
+              )}
+              {visible === "menu" && <Menu />}
+              {visible === "aguinaldos" && <Aguinaldos />}
+              {visible === "villancicos" && <Villancicos />}
+              {visible === "trivia" && <Trivia />}
+              {visible === "marcador" && <Marcador />}
+              {visible === "cierre" && <Cierre />}
+            </Hoja>
+          </AnimatePresence>
+        </div>
+        <Indice
+          partes={partes}
+          abierto={indiceAbierto}
+          contenedor={lienzo}
+          cerrar={() => setIndiceAbierto(false)}
+        />
         <AnimatePresence>
           {enPausa && <Pausa key="pausa" alCerrar={() => setEnPausa(false)} />}
         </AnimatePresence>
@@ -213,9 +259,11 @@ export default function App({ partes, audios }: Props) {
           }}
         />
 
-        {visible !== "portada" && !enPausa && !reiniciando && (
+        {visible !== "portada" && !detenido && (
           <BarraControles
             silencio={silencio}
+            alIndice={() => setIndiceAbierto(true)}
+            alPausar={() => setEnPausa(true)}
             alAnterior={anterior}
             alSiguiente={siguiente}
             alSilenciar={alternarSilencio}

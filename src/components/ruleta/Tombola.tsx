@@ -9,6 +9,7 @@ import {
 } from "motion/react"
 import { Manicula } from "@/components/imprenta/Ornamentos"
 import type { SorteoProps } from "@/components/ruleta/Sorteo"
+import { reloj } from "@/lib/reloj"
 import { efecto } from "@/lib/audio"
 import { enteroAzar } from "@/lib/azar"
 import { CURVA, DUR, RESORTE } from "@/lib/movimiento"
@@ -48,7 +49,7 @@ export function Tombola({ ref, opciones }: SorteoProps) {
   })
 
   useImperativeHandle(ref, () => ({
-    async girar(indice) {
+    async girar(indice, signal) {
       const elegido = etiquetas[indice]
       const visibles = tira.slice(-3)
       const medio = mezclar(
@@ -70,15 +71,22 @@ export function Tombola({ ref, opciones }: SorteoProps) {
         y.jump(destino)
         return
       }
-      await animate(y, destino - ALTO_TIPO * 0.18, {
-        duration: DUR.giro,
-        ease: CURVA.giro,
-      })
-      await animate(y, destino, {
-        ...RESORTE.rebote,
-        restDelta: 0.5,
-        restSpeed: 10,
-      })
+      await reloj.animar(
+        animate(y, destino - ALTO_TIPO * 0.18, {
+          duration: DUR.giro,
+          ease: CURVA.giro,
+        }),
+        signal
+      )
+      if (signal.aborted) return
+      await reloj.animar(
+        animate(y, destino, {
+          ...RESORTE.rebote,
+          restDelta: 0.5,
+          restSpeed: 10,
+        }),
+        signal
+      )
     },
   }))
 

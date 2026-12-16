@@ -6,7 +6,8 @@ import { Tarjeta } from "@/components/ruleta/Tarjeta"
 import { useSorteo } from "@/components/ruleta/useSorteo"
 import { Button } from "@/components/ui/button"
 import aguinaldos from "@/data/aguinaldos.json"
-import { callarVoz, efecto, esperar, hablar } from "@/lib/audio"
+import { callarVoz, efecto, hablar } from "@/lib/audio"
+import { reloj } from "@/lib/reloj"
 import { rafaga } from "@/lib/confeti"
 import { useControles } from "@/lib/controles"
 import { disponibles, nombreCorto } from "@/lib/nombres"
@@ -17,12 +18,14 @@ const JUEGOS = aguinaldos.map(({ id, nombre }) => ({ id, etiqueta: nombre }))
 
 export function Aguinaldos() {
   const presente = useIsPresent()
-  const nombres = useJuego((s) => s.nombres)
+  const nombres = useJuego((s) => s.jugadores)
   const boletas = useJuego((s) => s.boletas)
   const { guardarBoleta, irA } = useJuego.getState()
 
-  const [personas, setPersonas] = useState<string[]>([])
+  const pareja = useJuego((s) => s.pareja)
+  const setPersonas = useJuego((s) => s.elegirPareja)
   const [boleta, setBoleta] = useState<Boleta | null>(null)
+  const personas = boleta?.personas ?? pareja
   // Tras una boleta, → pasa al juego siguiente y Espacio saca otra.
   const [hechas, setHechas] = useState(0)
 
@@ -38,7 +41,7 @@ export function Aguinaldos() {
     )
   }
   const { ref, opciones, setOpciones, girando, sortear } = useSorteo(() =>
-    candidatos([])
+    personas.length === 2 ? JUEGOS : candidatos(personas)
   )
 
   useEffect(() => {
@@ -47,24 +50,24 @@ export function Aguinaldos() {
   }, [])
 
   const girar = () => {
-    if (girando) return
+    if (girando || boleta || nombres.length < 2) return
     if (personas.length < 2) {
-      void sortear(candidatos(personas), async ({ etiqueta }) => {
+      void sortear(candidatos(personas), async ({ etiqueta }, signal) => {
         const van = [...personas, etiqueta]
         setPersonas(van)
         efecto("campanitas")
         // Un momento para ver quién salió antes de cambiar la ruleta.
-        await esperar(900)
+        if (!(await reloj.esperar(900, signal))) return
         setOpciones(van.length === 2 ? JUEGOS : candidatos(van))
       })
       return
     }
-    void sortear(JUEGOS, async ({ id }) => {
+    void sortear(JUEGOS, async ({ id }, signal) => {
       const nueva: Boleta = {
         personas: [personas[0], personas[1]],
         aguinaldo: id,
       }
-      await esperar(350)
+      if (!(await reloj.esperar(350, signal))) return
       guardarBoleta(nueva)
       setBoleta(nueva)
       efecto("aplausos", 0.6)
@@ -75,7 +78,6 @@ export function Aguinaldos() {
   const cerrar = () => {
     if (!boleta) return false
     setBoleta(null)
-    setPersonas([])
     setHechas((n) => n + 1)
     setOpciones(candidatos([]))
   }
@@ -100,10 +102,10 @@ export function Aguinaldos() {
       <section className="absolute inset-0 flex flex-col justify-center gap-12 px-40">
         <Filete tipo="triple" className="w-75 text-carmin" />
         <h1 className="max-w-300 font-titulo text-titulo">
-          Para un aguinaldo hacen falta dos personas
+          Para un aguinaldo hacen falta dos personas con Juegos marcado
         </h1>
         <Button className="self-start" onClick={() => irA("inscripcion")}>
-          Anotar a la gente
+          Elegir jugadores
         </Button>
       </section>
     )
@@ -127,8 +129,12 @@ export function Aguinaldos() {
         </p>
 
         <div className="mt-auto flex items-center gap-8">
-          <Button disabled={girando} onClick={girar}>
-            Gira la ruleta
+          <Button disabled={girando || !!boleta} onClick={girar}>
+            {girando
+              ? "Sorteando…"
+              : opciones.length > 16
+                ? "Gira la tómbola"
+                : "Gira la ruleta"}
           </Button>
           {boletas.length > 0 && (
             <p className="text-nota italic">
@@ -140,9 +146,7 @@ export function Aguinaldos() {
         </div>
       </div>
 
-      <div className="absolute top-5 left-242">
-        <Sorteo ref={ref} opciones={opciones} />
-      </div>
+      <Sorteo ref={ref} opciones={opciones} girando={girando} />
 
       <AnimatePresence>
         {boleta && (
@@ -197,7 +201,11 @@ function BoletaImpresa({
         <p
           className={cn(
             "mt-3 font-titulo-sc",
-            largo > 22 ? "text-subtitulo" : "text-titulo"
+            largo > 32
+              ? "text-lectura leading-none break-words"
+              : largo > 22
+                ? "text-subtitulo break-words"
+                : "text-titulo"
           )}
         >
           {boleta.personas[0]}

@@ -31,13 +31,18 @@ function Pregunta({ indice }: { indice: number }) {
   const { id, pregunta, opciones, correcta } = preguntas[indice]
   const id_ = `trivia-${id}`
   const ultima = indice === preguntas.length - 1
-  const [fase, setFase] = useState<Fase>(() =>
-    useJuego.getState().puntos[id_] ? "respuesta" : "leyendo"
-  )
+  const [fase, setFase] = useState<Fase>(() => {
+    const { puntos, tarjetas } = useJuego.getState()
+    if (puntos[id_] || tarjetas[id_] === "resuelta") return "respuesta"
+    return typeof tarjetas[id_] === "number" ? "pensando" : "leyendo"
+  })
 
   const paso = () => {
-    if (fase === "leyendo") setFase("pensando")
-    else if (fase === "pensando") {
+    if (fase === "leyendo") {
+      useJuego.getState().guardarTarjeta(id_, SEGUNDOS)
+      setFase("pensando")
+    } else if (fase === "pensando") {
+      useJuego.getState().guardarTarjeta(id_, "resuelta")
       setFase("respuesta")
       efecto("campanitas")
     } else if (!ultima) irAPregunta(indice + 1)
@@ -95,7 +100,11 @@ function Pregunta({ indice }: { indice: number }) {
           {fase === "respuesta" ? (
             <PuntoPara id={id_} />
           ) : (
-            <Vela segundos={SEGUNDOS} corriendo={fase === "pensando"} />
+            <Vela
+              id={id_}
+              segundos={SEGUNDOS}
+              corriendo={fase === "pensando"}
+            />
           )}
           <Button
             variant={fase === "respuesta" ? "link" : "default"}

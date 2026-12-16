@@ -34,13 +34,18 @@ function Acertijo({ indice }: { indice: number }) {
   const id_ = `villancico-${id}`
   const ultimo = indice === villancicos.length - 1
   // Si ya tenía punto, se vuelve a ver resuelto y se puede corregir.
-  const [cara, setCara] = useState<Cara>(() =>
-    useJuego.getState().puntos[id_] ? "titulo" : "tapada"
-  )
+  const [cara, setCara] = useState<Cara>(() => {
+    const { puntos, tarjetas } = useJuego.getState()
+    if (puntos[id_] || tarjetas[id_] === "resuelta") return "titulo"
+    return typeof tarjetas[id_] === "number" ? "emojis" : "tapada"
+  })
 
   const paso = () => {
-    if (cara === "tapada") setCara("emojis")
-    else if (cara === "emojis") {
+    if (cara === "tapada") {
+      useJuego.getState().guardarTarjeta(id_, SEGUNDOS)
+      setCara("emojis")
+    } else if (cara === "emojis") {
+      useJuego.getState().guardarTarjeta(id_, "resuelta")
       setCara("titulo")
       efecto("campanitas")
     } else if (!ultimo) irAVillancico(indice + 1)
@@ -111,7 +116,7 @@ function Acertijo({ indice }: { indice: number }) {
           {cara === "titulo" ? (
             <PuntoPara id={id_} />
           ) : (
-            <Vela segundos={SEGUNDOS} corriendo={cara === "emojis"} />
+            <Vela id={id_} segundos={SEGUNDOS} corriendo={cara === "emojis"} />
           )}
           <Button
             variant={cara === "titulo" ? "link" : "default"}

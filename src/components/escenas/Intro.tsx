@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent } from "react"
 import { motion, useIsPresent } from "motion/react"
 import { Pesebre } from "@/components/imprenta/Grabados"
 import { Filete, Vineta } from "@/components/imprenta/Ornamentos"
-import { callarVoz, hablarOEsperar } from "@/lib/audio"
+import { callarVoz, hablar } from "@/lib/audio"
+import { reloj } from "@/lib/reloj"
 import { useControles } from "@/lib/controles"
 import { CURVA } from "@/lib/movimiento"
 import { cn } from "@/lib/utils"
@@ -24,12 +25,14 @@ export function Intro() {
   })
 
   useEffect(() => {
-    let sigue = true
-    void hablarOEsperar("intro", ESPERA_SIN_VOZ).then(() => {
-      if (sigue) alTerminar()
-    })
+    const espera = new AbortController()
+    void hablar("intro")
+      .then((sonó) => reloj.esperar(sonó ? 0 : ESPERA_SIN_VOZ, espera.signal))
+      .then((listo) => {
+        if (listo) alTerminar()
+      })
     return () => {
-      sigue = false
+      espera.abort()
       callarVoz("intro")
     }
   }, [])

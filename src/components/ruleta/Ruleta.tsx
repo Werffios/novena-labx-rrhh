@@ -8,6 +8,7 @@ import {
 } from "motion/react"
 import { Manicula } from "@/components/imprenta/Ornamentos"
 import type { Opcion, SorteoProps } from "@/components/ruleta/Sorteo"
+import { reloj } from "@/lib/reloj"
 import { efecto } from "@/lib/audio"
 import { decimalAzar } from "@/lib/azar"
 import { CURVA, DUR, RESORTE } from "@/lib/movimiento"
@@ -79,7 +80,7 @@ export function Ruleta({ ref, opciones }: SorteoProps) {
   })
 
   useImperativeHandle(ref, () => ({
-    async girar(indice) {
+    async girar(indice, signal) {
       const dentro = decimalAzar(-0.25, 0.25) * ancho
       const reposo = -indice * ancho + dentro
       if (reducido) {
@@ -90,11 +91,15 @@ export function Ruleta({ ref, opciones }: SorteoProps) {
       const destino = reposo + Math.ceil((minimo - reposo) / 360) * 360
       // Se pasa un poco, sin salir del segmento, y se devuelve.
       const rebote = Math.min(ancho * 0.2, 5)
-      await animate(giro, destino + rebote, {
-        duration: DUR.giro,
-        ease: CURVA.giro,
-      })
-      await animate(giro, destino, RESORTE.rebote)
+      await reloj.animar(
+        animate(giro, destino + rebote, {
+          duration: DUR.giro,
+          ease: CURVA.giro,
+        }),
+        signal
+      )
+      if (signal.aborted) return
+      await reloj.animar(animate(giro, destino, RESORTE.rebote), signal)
     },
   }))
 

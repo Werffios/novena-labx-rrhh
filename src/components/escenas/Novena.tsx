@@ -38,7 +38,7 @@ export function Novena({
   const [paginas] = useState(() => paginar(parte))
   // Al devolverse desde la parte siguiente se llega a la última página.
   const [pagina, setPagina] = useState(() =>
-    useJuego.getState().direccion < 0 ? paginas.length - 1 : 0
+    Math.min(useJuego.getState().pagina, paginas.length - 1)
   )
 
   useEffect(() => {
@@ -50,6 +50,7 @@ export function Novena({
   const pasar = (n: 1 | -1) => () => {
     if (pagina + n < 0 || pagina + n >= paginas.length) return false
     setPagina(pagina + n)
+    useJuego.getState().irAPagina(pagina + n)
   }
   useControles(
     {
